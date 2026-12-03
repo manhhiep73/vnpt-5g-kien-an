@@ -6,7 +6,20 @@ import {
   Clock, MapPin, PhoneCall, Headphones, ChevronRight
 } from 'lucide-react';
 
-const API_URL = 'https://vnpt-5g-kien-an-production-2ca5fac9.up.railway.app/api';
+const resolveApiUrl = () => {
+  if (typeof process !== 'undefined' && process.env && process.env.REACT_APP_API_URL) {
+    return process.env.REACT_APP_API_URL.replace(/\/+$/, '');
+  }
+  if (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_API_URL) {
+    return import.meta.env.VITE_API_URL.replace(/\/+$/, '');
+  }
+  if (typeof window !== 'undefined' && window.location && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1') {
+    return 'https://vnpt-5g-kien-an-production.up.railway.app/api';
+  }
+  return 'http://localhost:5000/api';
+};
+
+const API_URL = resolveApiUrl();
 
 const KHU_VUC_5G = [
   { ten: 'Phường Kiến An (Trần Thành Ngọ)', lat: 20.8086, lng: 106.6361, loai: 'phuong', banKinh: 750, moTa: 'Trung tâm hành chính Quận Kiến An, trục Phan Đăng Lưu - Trần Thành Ngọ, phủ sóng 5G SA 100%.' },
@@ -102,7 +115,7 @@ export default function App() {
       const data = await res.json();
       setPackages(Array.isArray(data) ? data : []);
     } catch {
-      showToast('error', 'Chưa kết nối được tới Backend');
+      showToast('error', 'Chưa kết nối được tới máy chủ Backend');
     }
   };
 
@@ -766,7 +779,7 @@ export default function App() {
               </div>
 
               <div className="grid md:grid-cols-3 gap-6">
-                {packages.map((g, idx) => (
+                {packages.slice(0, 6).map((g, idx) => (
                   <div
                     key={g.id}
                     className={`rounded-3xl p-7 transition duration-300 flex flex-col justify-between relative overflow-hidden ${
@@ -1163,7 +1176,6 @@ export default function App() {
               </div>
             )}
 
-            {/* SUB-TAB 2: BIỂU ĐỒ DOANH THU CHI TIẾT & TOP KHÁCH HÀNG VIP */}
             {adminSubTab === 'analytics' && (
               <div className="grid md:grid-cols-12 gap-6">
                 <div className="md:col-span-7 bg-white p-6 rounded-3xl border shadow-sm space-y-5">
@@ -1580,7 +1592,7 @@ export default function App() {
             </form>
             <div className="text-xs text-slate-600 bg-slate-50 p-3 rounded-2xl">
               <strong>Tài khoản demo (Mật khẩu: 123456):</strong><br />
-- Admin: <code>admin</code> | Nhân viên: <code>nhanvien1</code> | Khách: <code>khachhang1</code>
+              Admin: <code>admin</code> | Nhân viên: <code>nhanvien1</code> | Khách: <code>khachhang1</code>
             </div>
             <div className="flex justify-between text-xs">
               <button onClick={() => setAuthModal(authModal === 'login' ? 'register' : 'login')} className="text-[#0052cc] font-bold">
