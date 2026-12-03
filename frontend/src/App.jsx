@@ -6,7 +6,7 @@ import {
   Clock, MapPin, PhoneCall, Headphones, ChevronRight
 } from 'lucide-react';
 
-const API_URL = 'http://localhost:5000/api';
+const API_URL = 'https://vnpt-5g-kien-an-production-2ca5fac9.up.railway.app/api';
 
 const KHU_VUC_5G = [
   { ten: 'Phường Kiến An (Trần Thành Ngọ)', lat: 20.8086, lng: 106.6361, loai: 'phuong', banKinh: 750, moTa: 'Trung tâm hành chính Quận Kiến An, trục Phan Đăng Lưu - Trần Thành Ngọ, phủ sóng 5G SA 100%.' },
@@ -102,7 +102,7 @@ export default function App() {
       const data = await res.json();
       setPackages(Array.isArray(data) ? data : []);
     } catch {
-      showToast('error', 'Chưa kết nối được Backend cổng 5000');
+      showToast('error', 'Chưa kết nối được tới Backend');
     }
   };
 
@@ -1580,7 +1580,7 @@ export default function App() {
             </form>
             <div className="text-xs text-slate-600 bg-slate-50 p-3 rounded-2xl">
               <strong>Tài khoản demo (Mật khẩu: 123456):</strong><br />
-              • Admin: <code>admin</code> | Nhân viên: <code>nhanvien1</code> | Khách: <code>khachhang1</code>
+- Admin: <code>admin</code> | Nhân viên: <code>nhanvien1</code> | Khách: <code>khachhang1</code>
             </div>
             <div className="flex justify-between text-xs">
               <button onClick={() => setAuthModal(authModal === 'login' ? 'register' : 'login')} className="text-[#0052cc] font-bold">
