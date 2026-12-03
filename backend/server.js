@@ -324,5 +324,10 @@ app.post('/api/chat/ai', async (req, res) => {
     res.status(500).json({ reply: 'Hệ thống AI đang bận, bạn gọi hotline VNPT Kiến An 1800 1166 nhé!' });
   }
 });
-
+app.get('/', (req, res) => {
+  res.json({
+    status: 'ok',
+    service: 'VNPT 5G Kien An Backend'
+  });
+});
 app.listen(process.env.PORT, () => console.log(`Backend VNPT 5G GenZ Pro chạy tại http://localhost:${process.env.PORT}`));
