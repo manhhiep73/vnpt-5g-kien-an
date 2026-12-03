@@ -15,6 +15,34 @@ const JWT_SECRET = process.env.JWT_SECRET || 'vnpt-5g-kien-an-secret-key';
 app.use(cors());
 app.use(express.json());
 
+const normalizeText = (str = '') =>
+  String(str)
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/Đ/g, 'D')
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .trim();
+
+const getCategoryGroup = (rawCategory = '') => {
+  const norm = normalizeText(rawCategory);
+  if (!norm) return '';
+  if (norm.includes('combo') || norm.includes('gia dinh') || norm.includes('gia nh')) {
+    return 'COMBO_GIA_DINH';
+  }
+  if (norm.includes('doanh nghiep') || norm.includes('doanh nghip') || norm.includes('biz') || norm.includes('kcn')) {
+    return 'DOANH_NGHIEP';
+  }
+  if (norm.includes('home') || norm.includes('wifi') || norm.includes('mesh') || norm.includes('fiber')) {
+    return 'HOME_WIFI';
+  }
+  if (norm.includes('di dong') || norm.includes('di ng') || norm.includes('5g') || norm.includes('vip')) {
+    return 'DI_DONG_5G';
+  }
+  return norm;
+};
+
 // 1. ĐĂNG KÝ & ĐĂNG NHẬP
 app.post('/api/auth/register', async (req, res) => {
   const { full_name, phone, username, password, address } = req.body;
@@ -70,19 +98,34 @@ app.post('/api/auth/login', async (req, res) => {
 // 2. QUẢN LÝ GÓI CƯỚC (XEM, THÊM, SỬA, XÓA)
 app.get('/api/packages', async (req, res) => {
   const { category, search } = req.query;
-  let sql = 'SELECT * FROM service_packages WHERE is_active = 1';
-  const params = [];
-  if (category && category !== 'ALL') {
-    sql += ' AND category = ?';
-    params.push(category);
+  try {
+    let sql = 'SELECT * FROM service_packages WHERE is_active = 1';
+    const params = [];
+
+    if (search && String(search).trim()) {
+      const q = `%${String(search).trim()}%`;
+      sql += ' AND (package_name LIKE ? OR package_code LIKE ? OR category LIKE ?)';
+      params.push(q, q, q);
+    }
+
+    sql += ' ORDER BY is_featured DESC, price ASC';
+    let [rows] = await pool.query(sql, params);
+
+    if (category && category !== 'ALL') {
+      const targetGroup = getCategoryGroup(category);
+      const targetNorm = normalizeText(category);
+      rows = rows.filter((row) => {
+        const rowGroup = getCategoryGroup(row.category);
+        const rowNorm = normalizeText(row.category);
+        return (targetGroup && rowGroup === targetGroup) || rowNorm === targetNorm || rowNorm.includes(targetNorm);
+      });
+    }
+
+    res.json(rows);
+  } catch (err) {
+    console.error('Lỗi lấy danh sách gói cước:', err);
+    res.status(500).json({ message: 'Lỗi tải danh sách gói cước' });
   }
-  if (search) {
-    sql += ' AND (package_name LIKE ? OR package_code LIKE ?)';
-    params.push(`%${search}%`, `%${search}%`);
-  }
-  sql += ' ORDER BY is_featured DESC, price ASC';
-  const [rows] = await pool.query(sql, params);
-  res.json(rows);
 });
 
 app.post('/api/packages', verifyToken, requireRole('admin'), async (req, res) => {
