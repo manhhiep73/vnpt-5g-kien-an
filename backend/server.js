@@ -163,7 +163,7 @@ app.delete('/api/packages/:id', verifyToken, requireRole('admin'), async (req, r
   }
 });
 
-// 3. ĐẶT GÓI CƯỚC NHANH (ĐÃ SỬA LỖI HOÀN TOÀN)
+// 3. ĐẶT GÓI CƯỚC NHANH
 app.post('/api/requests/quick', async (req, res) => {
   const { package_id, full_name, phone, install_address, note, user_id } = req.body;
   if (!package_id || !full_name || !phone || !install_address) {
@@ -367,55 +367,6 @@ app.post('/api/chat/ai', async (req, res) => {
     res.json({ reply: replyText, session_token: tokenStr });
   } catch {
     res.status(500).json({ reply: 'Hệ thống AI đang bận, bạn gọi hotline VNPT Kiến An 1800 1166 nhé!' });
-  }
-});
-
-// ROUTE TẠM SỬA CHÍNH TẢ & DANH MỤC TRÊN DB RAILWAY
-app.get('/api/fix-spelling-now', async (req, res) => {
-  try {
-    await pool.query(`UPDATE service_packages SET category = 'Di động 5G' WHERE category LIKE 'Di%5G%' OR category LIKE 'Di%ng%'`);
-    await pool.query(`UPDATE service_packages SET category = 'Combo Gia đình' WHERE category LIKE '%Combo%Gia%'`);
-    await pool.query(`UPDATE service_packages SET category = 'Doanh nghiệp' WHERE category LIKE '%Doanh%nghi%' OR category LIKE '%Doanh%Biz%'`);
-    await pool.query(`UPDATE service_packages SET category = 'Home 5G / WiFi' WHERE category LIKE '%Home%5G%' OR category LIKE '%WiFi%'`);
-
-    const updates = [
-      ['5G125', 'VinaPhone 5G125', 'Di động 5G', '120GB (4GB/ngày) Tốc độ 5G', 'Miễn phí truy cập MyTV Mobile, 20GB lưu trữ MyBox, hết tốc độ cao hạ băng thông không phát sinh cước.'],
-      ['5G150', 'VinaPhone 5G150', 'Di động 5G', '180GB (6GB/ngày) Tốc độ 5G', 'Miễn phí data truy cập TikTok, YouTube, Facebook; tặng kèm gói truyền hình MyTV và 30GB MyBox.'],
-      ['HOMENET1', 'Home Net 1 (WiFi 6)', 'Home 5G / WiFi', '150 Mbps Modem WiFi 6', 'Trang bị miễn phí Modem WiFi 6 băng tần kép, tặng 1 tháng cước khi đóng trước 12 tháng.'],
-      ['5G180', 'VinaPhone 5G180', 'Di động 5G', '240GB (8GB/ngày) Tốc độ 5G', 'Miễn phí 1.500 phút gọi nội mạng VinaPhone, 80 phút ngoại mạng + miễn phí TikTok, YouTube.'],
-      ['HOMENET2', 'Home Net 2 (WiFi 6)', 'Home 5G / WiFi', '200 Mbps Modem WiFi 6', 'Phù hợp hộ gia đình 4-6 thiết bị, ưu tiên băng thông học tập & làm việc online.'],
-      ['VIP199', 'Gói VIP199 Ưu đãi', 'Di động 5G', '8GB/ngày + Thoại', '240GB data 5G/tháng, 1.500 phút nội mạng, tặng kèm MyTV.'],
-      ['HOMEMESH2', 'Home Mesh 2+ (Phủ toàn nhà)', 'Home 5G / WiFi', '200 Mbps + 01 WiFi Mesh 6', 'Tặng kèm 01 thiết bị khuếch đại sóng WiFi Mesh 6 xuyên tầng cho nhà 2-3 tầng.'],
-      ['HOME5G_PRO', 'Home 5G Nâng Cao', 'Home 5G / WiFi', 'Không giới hạn (Tới 1 Gbps)', 'Trang bị bộ phát WiFi 6 thế hệ mới tại khu vực Kiến An.'],
-      ['HOMEDINH2', 'Home Đỉnh 2 (Internet + TV + 5G)', 'Combo Gia đình', '200 Mbps + MyTV + 60GB/tháng', 'Combo 3 trong 1: Internet cáp quang + Truyền hình MyTV 180 kênh + 1.000 phút gọi VinaPhone.'],
-      ['COMBO_GD', 'Combo 5G Gia đình 2026', 'Combo Gia đình', '500 Mbps + 60GB Data 5G', 'Internet cáp quang + Truyền hình MyTV 180 kênh + Data 5G nhóm gia đình.'],
-      ['FIBER200P', 'Fiber200+ (Doanh nghiệp KCN)', 'Doanh nghiệp', '300 Mbps Tặng 01 IP Tĩnh', 'Cam kết tốc độ quốc tế, miễn phí 01 địa chỉ IP tĩnh cho hệ thống Camera / Server doanh nghiệp.'],
-      ['D159V', 'VinaPhone D159V', 'Di động 5G', '180GB (6GB/ngày) + 1.500p nội mạng', '1.500 phút gọi nội mạng, 200 phút ngoại mạng, 200 SMS nội mạng + MyTV Mobile.'],
-      ['HOME5G_STD', 'Home 5G Cơ Bản', 'Home 5G / WiFi', '300 Mbps + WiFi 6', 'Trang bị Modem WiFi 6 2 băng tần, miễn phí lắp đặt tại Kiến An.'],
-      ['HOMEGIAITRI', 'Home Giải Trí 2 (WiFi + MyTV)', 'Combo Gia đình', '200 Mbps + Truyền hình MyTV', 'Tích hợp sẵn ứng dụng MyTV trên SmartTV xem bóng đá và phim chiếu rạp 4K.'],
-      ['HOMENET3', 'Home Net 3 (Siêu tốc)', 'Home 5G / WiFi', '300 Mbps Modem WiFi 6', 'Tốc độ tới 300Mbps đối xứng, hỗ trợ kỹ thuật tận nhà tại Kiến An trong 2 giờ.'],
-      ['5G230', 'VinaPhone 5G230', 'Di động 5G', '300GB (10GB/ngày) Tốc độ 5G', '1.500 phút nội mạng, 150 phút ngoại mạng, miễn phí giải trí MyTV VIP + 50GB MyBox.'],
-      ['HOMEMESH3', 'Home Mesh 3+ (Nhà nhiều tầng)', 'Home 5G / WiFi', '300 Mbps + 01 WiFi Mesh 6', 'Phủ sóng WiFi liền mạch không điểm chết, tặng đến 2 tháng cước khi đóng 12 tháng.'],
-      ['5G280', 'VinaPhone 5G280', 'Di động 5G', '450GB (15GB/ngày) Tốc độ 5G', 'Gói 5G cao cấp nhất: 1.500 phút nội mạng, 200 phút ngoại mạng, MyTV VIP, 100GB MyBox.'],
-      ['HOMEDINH3', 'Home Đỉnh 3 (Full Giải Trí)', 'Combo Gia đình', '300 Mbps + MyTV VIP + 90GB/tháng', 'Trọn gói Internet 300Mbps + Truyền hình K+ / MyTV VIP + SIM 5G 3GB/ngày cho cả nhà.'],
-      ['FIBER100P', 'Fiber100+ (Văn phòng nhỏ)', 'Doanh nghiệp', '200 Mbps Cam kết quốc tế', 'Băng thông quốc tế tối thiểu 2 Mbps, trang bị Modem chuyên dụng chịu tải 30 user.'],
-      ['5G_BIZ', '5G Doanh Nghiệp KCN', 'Doanh nghiệp', 'IP Tĩnh + 500GB tốc độ cao', 'Ưu tiên băng thông tại các cụm công nghiệp Kiến An.']
-    ];
-
-    let totalUpdated = 0;
-    for (const [code, name, cat, data, benefits] of updates) {
-      const [result] = await pool.query(
-        `UPDATE service_packages
-         SET package_name = ?, category = ?, speed_or_data = ?, benefits = ?
-         WHERE package_code = ?`,
-        [name, cat, data, benefits, code]
-      );
-      totalUpdated += result.affectedRows || 0;
-    }
-
-    res.json({ success: true, message: `Đã cập nhật xong ${totalUpdated} gói cước trên Railway!` });
-  } catch (err) {
-    res.status(500).json({ success: false, error: err.message });
   }
 });
 
