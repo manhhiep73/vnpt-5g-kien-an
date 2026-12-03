@@ -10,6 +10,8 @@ const pool = require('./db');
 const { verifyToken, requireRole } = require('./authMiddleware');
 
 const app = express();
+const JWT_SECRET = process.env.JWT_SECRET || 'vnpt-5g-kien-an-secret-key';
+
 app.use(cors());
 app.use(express.json());
 
@@ -53,7 +55,7 @@ app.post('/api/auth/login', async (req, res) => {
 
     const token = jwt.sign(
       { id: user.id, role: user.role_code, phone: user.phone, full_name: user.full_name },
-      process.env.JWT_SECRET,
+      JWT_SECRET,
       { expiresIn: '1d' }
     );
     res.json({
@@ -324,10 +326,12 @@ app.post('/api/chat/ai', async (req, res) => {
     res.status(500).json({ reply: 'Hệ thống AI đang bận, bạn gọi hotline VNPT Kiến An 1800 1166 nhé!' });
   }
 });
+
 app.get('/', (req, res) => {
   res.json({
     status: 'ok',
     service: 'VNPT 5G Kien An Backend'
   });
 });
+
 app.listen(process.env.PORT, () => console.log(`Backend VNPT 5G GenZ Pro chạy tại http://localhost:${process.env.PORT}`));
