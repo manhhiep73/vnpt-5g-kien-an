@@ -215,7 +215,6 @@ app.put('/api/packages/:id', verifyToken, requireRole('admin'), async (req, res)
   }
 });
 
-// Ngừng hiển thị gói cước nhưng giữ nguyên lịch sử đơn đã đăng ký trước đó
 app.delete('/api/packages/:id', verifyToken, requireRole('admin'), async (req, res) => {
   try {
     const [result] = await pool.query('UPDATE service_packages SET is_active = 0 WHERE id = ?', [req.params.id]);
@@ -289,7 +288,7 @@ app.post('/api/requests/quick', async (req, res) => {
   }
 });
 
-// 4. TRA CỨU YÊU CẦU CÔNG KHAI (LÀM SẠCH MÃ COPY & CHUẨN HÓA DẤU GẠCH NGANG)
+// 4. TRA CỨU YÊU CẦU CÔNG KHAI
 app.get('/api/requests/lookup', async (req, res) => {
   const { keyword } = req.query;
   if (!keyword || !String(keyword).trim()) {
@@ -446,6 +445,18 @@ app.patch('/api/coverage-zones/:id/status', verifyToken, requireRole('admin'), a
     res.json({ message: 'Đã cập nhật trạng thái vùng phủ sóng!' });
   } catch {
     res.status(400).json({ message: 'Lỗi cập nhật trạng thái vùng phủ sóng!' });
+  }
+});
+
+app.delete('/api/coverage-zones/:id', verifyToken, requireRole('admin'), async (req, res) => {
+  try {
+    const [result] = await pool.query('DELETE FROM coverage_zones WHERE id = ?', [req.params.id]);
+    if (result.affectedRows === 0) {
+      return res.status(404).json({ message: 'Không tìm thấy điểm phủ sóng cần xóa!' });
+    }
+    res.json({ message: 'Đã xóa điểm vùng phủ sóng!' });
+  } catch {
+    res.status(400).json({ message: 'Lỗi xóa điểm vùng phủ sóng!' });
   }
 });
 

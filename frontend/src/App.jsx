@@ -21,16 +21,13 @@ const resolveApiUrl = () => {
 
 const API_URL = resolveApiUrl();
 
-// Tọa độ & bán kính (mét) minh họa tại khu vực Kiến An – Hải Phòng (chưa phải đo kiểm vô tuyến chính thức)
 const KHU_VUC_5G_MAC_DINH = [
   { id: 1, ma_vung: 'KA-TTN', ten: 'Phường Kiến An (Trần Thành Ngọ)', lat: 20.8086, lng: 106.6361, loai: 'phuong', banKinh: 750, trangThai: 'HOAT_DONG', moTa: 'Khu vực trung tâm hành chính Quận Kiến An, trục Phan Đăng Lưu - Trần Thành Ngọ (vùng minh họa).' },
   { id: 2, ma_vung: 'KA-PL', ten: 'Phường Phù Liễn (Đồi Thiên Văn)', lat: 20.8120, lng: 106.6380, loai: 'phuong', banKinh: 650, trangThai: 'HOAT_DONG', moTa: 'Khu vực Đồi Thiên Văn, lân cận BV Kiến An (vùng phủ sóng minh họa).' },
   { id: 3, ma_vung: 'KA-NS', ten: 'Phường Ngọc Sơn (ĐH Hải Phòng)', lat: 20.8015, lng: 106.6285, loai: 'phuong', banKinh: 700, trangThai: 'HOAT_DONG', moTa: 'Khu vực lân cận Trường Đại học Hải Phòng, trục Hoàng Quốc Việt (vùng minh họa).' },
   { id: 4, ma_vung: 'KA-BNS', ten: 'Phường Bắc Sơn & Nam Sơn', lat: 20.8165, lng: 106.6240, loai: 'phuong', banKinh: 700, trangThai: 'HOAT_DONG', moTa: 'Khu dân cư Cựu Viên và phụ cận tại Kiến An (vùng minh họa).' },
   { id: 5, ma_vung: 'KA-QTLH', ten: 'Phường Quán Trữ & Lãm Hà', lat: 20.8240, lng: 106.6450, loai: 'phuong', banKinh: 800, trangThai: 'HOAT_DONG', moTa: 'Trục Trường Chinh - Lê Duẩn, khu vực Quán Trữ (vùng minh họa).' },
-  { id: 6, ma_vung: 'KA-VDH', ten: 'Phường Văn Đẩu & Đồng Hòa', lat: 20.8180, lng: 106.6520, loai: 'phuong', banKinh: 700, trangThai: 'HOAT_DONG', moTa: 'Trục Nguyễn Lương Bằng, khu vực ngã 5 Kiến An (vùng minh họa).' },
-  { id: 7, ma_vung: 'HP-TT', ten: 'Phường Hồng Bàng & Ngô Quyền', lat: 20.8560, lng: 106.6700, loai: 'phuong', banKinh: 800, trangThai: 'HOAT_DONG', moTa: 'Khu vực trung tâm TP. Hải Phòng tham chiếu (vùng minh họa).' },
-  { id: 8, ma_vung: 'HP-KCN', ten: 'KCN DEEP C & Sân bay Cát Bi', lat: 20.8350, lng: 106.7350, loai: 'kcn', banKinh: 950, trangThai: 'HOAT_DONG', moTa: 'Khu vực công nghiệp - cảng biển - sân bay Cát Bi tham chiếu (vùng minh họa).' }
+  { id: 6, ma_vung: 'KA-VDH', ten: 'Phường Văn Đẩu & Đồng Hòa', lat: 20.8180, lng: 106.6520, loai: 'phuong', banKinh: 700, trangThai: 'HOAT_DONG', moTa: 'Trục Nguyễn Lương Bằng, khu vực ngã 5 Kiến An (vùng minh họa).' }
 ];
 
 const MAU_LOAI = { phuong: '#0066ff', kcn: '#ff6b00', 'giao-thong': '#10b981', xa: '#7c3aed', 'dac-khu': '#ec4899' };
@@ -271,7 +268,8 @@ export default function App() {
 
   const handleSelectZone = (idx) => {
     setSelectedZoneIdx(idx);
-    const kv = coverageZones[idx];
+    const visibleZones = coverageZones.filter((z) => z.trangThai !== 'AN');
+    const kv = visibleZones[idx];
     if (kv && mapInstanceRef.current && markersRef.current[idx]) {
       mapInstanceRef.current.flyTo([kv.lat, kv.lng], 14, { duration: 0.9 });
       setTimeout(() => {
@@ -305,23 +303,12 @@ export default function App() {
         showToast('success', 'Đã lưu vùng phủ sóng vào MySQL!');
         fetchCoverageZones();
       } else {
-        const newZone = {
-          id: Date.now(),
-          ma_vung: payload.zone_code,
-          ten: payload.zone_name,
-          lat: payload.latitude,
-          lng: payload.longitude,
-          loai: payload.coverage_type,
-          banKinh: payload.radius_meters,
-          trangThai: payload.status,
-          moTa: payload.description
-        };
-        setCoverageZones((prev) => [...prev, newZone]);
-        showToast('success', 'Đã cập nhật điểm vùng phủ sóng trên giao diện');
+        const errData = await res.json().catch(() => ({}));
+        return showToast('error', errData.message || 'Không lưu được vùng phủ sóng');
       }
       setZoneForm({ ma_vung: '', ten: '', lat: '20.8086', lng: '106.6361', loai: 'phuong', banKinh: '700', trangThai: 'HOAT_DONG', moTa: '' });
     } catch {
-      showToast('error', 'Lỗi khi lưu vùng phủ sóng');
+      showToast('error', 'Lỗi kết nối khi lưu vùng phủ sóng');
     }
   };
 
@@ -336,10 +323,25 @@ export default function App() {
         body: JSON.stringify({ status: nextStatus })
       });
     } catch {
-      // Fallback cập nhật trạng thái local nếu chưa có endpoint riêng
+      // Fallback cập nhật local nếu chưa deploy backend mới
     }
     setCoverageZones((prev) => prev.map((item, i) => (i === idx ? { ...item, trangThai: nextStatus } : item)));
     showToast('success', nextStatus === 'AN' ? 'Đã ẩn điểm phủ sóng' : 'Đã hiển thị điểm phủ sóng');
+  };
+
+  const handleDeleteZone = async (idx) => {
+    const target = coverageZones[idx];
+    if (!target || !window.confirm(`Xóa điểm "${target.ten}" khỏi danh sách?`)) return;
+    try {
+      await fetch(`${API_URL}/coverage-zones/${target.id}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` }
+      });
+    } catch {
+      // Fallback xóa local nếu chưa deploy backend mới
+    }
+    setCoverageZones((prev) => prev.filter((_, i) => i !== idx));
+    showToast('success', 'Đã xóa điểm vùng phủ sóng!');
   };
 
   const runSpeedTest = () => {
@@ -536,7 +538,6 @@ export default function App() {
     }
   };
 
-  // Ngừng công bố / ẩn gói cước, giữ nguyên lịch sử đơn đã tạo trước đó
   const handleHidePackage = async (id) => {
     if (!window.confirm('Ngừng hiển thị gói cước này trên trang công khai? Lịch sử yêu cầu cũ vẫn được giữ nguyên.')) return;
     try {
@@ -748,7 +749,6 @@ export default function App() {
           </div>
         </div>
 
-        {/* THANH ĐIỀU HƯỚNG NHANH CHO MÀN HÌNH NHỎ */}
         <div className="flex lg:hidden items-center gap-1.5 px-3 py-2 bg-slate-50 border-t overflow-x-auto text-xs font-bold">
           {[
             { id: 'home', label: 'Trang chủ' },
@@ -1027,7 +1027,7 @@ export default function App() {
                 <div className="space-y-2">
                   <div className="w-10 h-10 rounded-2xl bg-emerald-500 text-white font-black flex items-center justify-center">03</div>
                   <h3 className="text-lg font-black">Tra cứu trạng thái xử lý</h3>
-                  <p className="text-sm text-slate-500 leading-relaxed">Người gửi có thể tra cứu lại tiến độ xử lý yêu cầu bằng mã yêu cầu hoặc thông tin hợp lệ.</p>
+                  <p className="text-sm text-slate-500 leading-relaxed">Người gửi có thể tra cứu lại tiến độ xử lý yêu cầu bằng mã yêu cầu hoặc số điện thoại.</p>
                 </div>
               </div>
             </section>
@@ -1502,24 +1502,48 @@ export default function App() {
             {adminSubTab === 'coverage-admin' && user.role === 'admin' && (
               <div className="space-y-6">
                 <form onSubmit={handleAddCoverageZone} className="bg-white p-6 rounded-3xl border shadow-sm space-y-4">
-                  <h3 className="text-lg font-black">Thêm điểm / vùng phủ sóng minh họa tại Kiến An</h3>
-                  <div className="grid md:grid-cols-4 gap-4">
-                    <input required placeholder="Mã vùng (VD: KA-09) *" value={zoneForm.ma_vung} onChange={(e) => setZoneForm({ ...zoneForm, ma_vung: e.target.value })} className="border p-2.5 rounded-2xl text-sm" />
-                    <input required placeholder="Tên khu vực (VD: P. Ngọc Sơn) *" value={zoneForm.ten} onChange={(e) => setZoneForm({ ...zoneForm, ten: e.target.value })} className="border p-2.5 rounded-2xl text-sm" />
-                    <input required type="number" step="any" placeholder="Vĩ độ lat [-90..90] *" value={zoneForm.lat} onChange={(e) => setZoneForm({ ...zoneForm, lat: e.target.value })} className="border p-2.5 rounded-2xl text-sm" />
-                    <input required type="number" step="any" placeholder="Kinh độ lng [-180..180] *" value={zoneForm.lng} onChange={(e) => setZoneForm({ ...zoneForm, lng: e.target.value })} className="border p-2.5 rounded-2xl text-sm" />
-                    <input required type="number" min="1" placeholder="Bán kính (mét > 0) *" value={zoneForm.banKinh} onChange={(e) => setZoneForm({ ...zoneForm, banKinh: e.target.value })} className="border p-2.5 rounded-2xl text-sm" />
-                    <select value={zoneForm.loai} onChange={(e) => setZoneForm({ ...zoneForm, loai: e.target.value })} className="border p-2.5 rounded-2xl text-sm">
-                      <option value="phuong">Phường</option>
-                      <option value="kcn">KCN / Cảng biển</option>
-                      <option value="giao-thong">Giao thông</option>
-                      <option value="xa">Xã</option>
-                      <option value="dac-khu">Đặc khu</option>
-                    </select>
-                    <input placeholder="Mô tả (vùng minh họa)..." value={zoneForm.moTa} onChange={(e) => setZoneForm({ ...zoneForm, moTa: e.target.value })} className="md:col-span-2 border p-2.5 rounded-2xl text-sm" />
+                  <div>
+                    <h3 className="text-lg font-black">Thêm điểm / vùng phủ sóng minh họa tại Kiến An</h3>
+                    <p className="text-xs text-slate-500 mt-0.5">Điền thông tin từng ô bên dưới để hiển thị vòng tròn minh họa lên bản đồ vùng phủ sóng.</p>
+                  </div>
+                  <div className="grid md:grid-cols-3 gap-4 text-xs">
+                    <label className="space-y-1 block">
+                      <span className="font-bold text-slate-700">Mã vùng *</span>
+                      <input required placeholder="VD: KA-04" value={zoneForm.ma_vung} onChange={(e) => setZoneForm({ ...zoneForm, ma_vung: e.target.value })} className="w-full border p-2.5 rounded-2xl text-sm" />
+                    </label>
+                    <label className="space-y-1 block">
+                      <span className="font-bold text-slate-700">Tên khu vực *</span>
+                      <input required placeholder="VD: Phường Bắc Sơn" value={zoneForm.ten} onChange={(e) => setZoneForm({ ...zoneForm, ten: e.target.value })} className="w-full border p-2.5 rounded-2xl text-sm" />
+                    </label>
+                    <label className="space-y-1 block">
+                      <span className="font-bold text-slate-700">Loại khu vực</span>
+                      <select value={zoneForm.loai} onChange={(e) => setZoneForm({ ...zoneForm, loai: e.target.value })} className="w-full border p-2.5 rounded-2xl text-sm">
+                        <option value="phuong">Phường</option>
+                        <option value="kcn">KCN / Cảng biển</option>
+                        <option value="giao-thong">Giao thông</option>
+                        <option value="xa">Xã</option>
+                        <option value="dac-khu">Đặc khu</option>
+                      </select>
+                    </label>
+                    <label className="space-y-1 block">
+                      <span className="font-bold text-slate-700">Vĩ độ (Latitude) *</span>
+                      <input required type="number" step="any" placeholder="VD: 20.8086" value={zoneForm.lat} onChange={(e) => setZoneForm({ ...zoneForm, lat: e.target.value })} className="w-full border p-2.5 rounded-2xl text-sm" />
+                    </label>
+                    <label className="space-y-1 block">
+                      <span className="font-bold text-slate-700">Kinh độ (Longitude) *</span>
+                      <input required type="number" step="any" placeholder="VD: 106.6361" value={zoneForm.lng} onChange={(e) => setZoneForm({ ...zoneForm, lng: e.target.value })} className="w-full border p-2.5 rounded-2xl text-sm" />
+                    </label>
+                    <label className="space-y-1 block">
+                      <span className="font-bold text-slate-700">Bán kính vòng tròn (mét) *</span>
+                      <input required type="number" min="1" placeholder="VD: 700" value={zoneForm.banKinh} onChange={(e) => setZoneForm({ ...zoneForm, banKinh: e.target.value })} className="w-full border p-2.5 rounded-2xl text-sm" />
+                    </label>
+                    <label className="space-y-1 block md:col-span-3">
+                      <span className="font-bold text-slate-700">Mô tả điểm phủ sóng</span>
+                      <input placeholder="VD: Khu vực trung tâm phường, vùng minh họa tham khảo..." value={zoneForm.moTa} onChange={(e) => setZoneForm({ ...zoneForm, moTa: e.target.value })} className="w-full border p-2.5 rounded-2xl text-sm" />
+                    </label>
                   </div>
                   <button type="submit" className="px-6 py-2.5 bg-[#0052cc] text-white text-xs font-extrabold rounded-2xl">
-                    Lưu vùng phủ sóng
+                    + Thêm điểm lên bản đồ
                   </button>
                 </form>
 
@@ -1529,7 +1553,7 @@ export default function App() {
                       <tr>
                         <th className="p-3">Mã</th>
                         <th className="p-3">Khu vực</th>
-                        <th className="p-3">Tọa độ</th>
+                        <th className="p-3">Vĩ độ / Kinh độ</th>
                         <th className="p-3">Bán kính (m)</th>
                         <th className="p-3">Trạng thái</th>
                         <th className="p-3">Thao tác</th>
@@ -1543,9 +1567,12 @@ export default function App() {
                           <td className="p-3 text-xs">{z.lat}, {z.lng}</td>
                           <td className="p-3">{z.banKinh}m</td>
                           <td className="p-3 text-xs font-bold">{z.trangThai === 'AN' ? 'Đang ẩn' : 'Đang hiển thị'}</td>
-                          <td className="p-3">
+                          <td className="p-3 flex items-center gap-2">
                             <button onClick={() => toggleZoneVisibility(idx)} className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 rounded-xl text-xs font-bold">
                               {z.trangThai === 'AN' ? 'Hiện lại' : 'Ẩn điểm'}
+                            </button>
+                            <button onClick={() => handleDeleteZone(idx)} className="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-xl text-xs font-bold">
+                              Xóa
                             </button>
                           </td>
                         </tr>
