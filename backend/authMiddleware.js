@@ -1,12 +1,19 @@
 const jwt = require('jsonwebtoken');
 
-const verifyToken = (req, res, next) => {
-  const authHeader = req.headers['authorization'];
-  const token = authHeader && authHeader.split(' ')[1];
-  if (!token) return res.status(401).json({ message: 'Vui lòng đăng nhập để tiếp tục!' });
+const JWT_SECRET = process.env.JWT_SECRET || 'vnpt-5g-kien-an-secret-key';
 
-  jwt.verify(token, process.env.JWT_SECRET, (err, decoded) => {
-    if (err) return res.status(403).json({ message: 'Phiên đăng nhập không hợp lệ!' });
+const verifyToken = (req, res, next) => {
+  const authHeader = req.headers['authorization'] || '';
+  const [scheme, token] = authHeader.trim().split(/\s+/);
+
+  if (scheme !== 'Bearer' || !token) {
+    return res.status(401).json({ message: 'Vui lòng đăng nhập để tiếp tục!' });
+  }
+
+  jwt.verify(token, JWT_SECRET, (err, decoded) => {
+    if (err) {
+      return res.status(403).json({ message: 'Phiên đăng nhập không hợp lệ hoặc đã hết hạn!' });
+    }
     req.user = decoded;
     next();
   });
