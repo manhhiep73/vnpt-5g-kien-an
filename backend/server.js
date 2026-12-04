@@ -289,14 +289,22 @@ app.post('/api/requests/quick', async (req, res) => {
   }
 });
 
-// 4. TRA CỨU YÊU CẦU CÔNG KHAI
+// 4. TRA CỨU YÊU CẦU CÔNG KHAI (LÀM SẠCH MÃ COPY & CHUẨN HÓA DẤU GẠCH NGANG)
 app.get('/api/requests/lookup', async (req, res) => {
   const { keyword } = req.query;
   if (!keyword || !String(keyword).trim()) {
     return res.status(400).json({ message: 'Vui lòng nhập SĐT hoặc Mã yêu cầu!' });
   }
   try {
-    const cleanKey = String(keyword).trim();
+    const rawKey = String(keyword)
+      .replace(/[\u200B-\u200D\uFEFF\u00A0]/g, '')
+      .replace(/[–—−]/g, '-')
+      .trim();
+
+    const codeMatch = rawKey.toUpperCase().match(/REQ-[0-9]{4}-[0-9]+/);
+    const cleanCode = codeMatch ? codeMatch[0] : rawKey.replace(/^#/, '').trim().toUpperCase();
+    const cleanPhone = rawKey.replace(/\s+/g, '');
+
     const [rows] = await pool.query(`
       SELECT sr.id, sr.request_code, sr.install_address, sr.note, sr.status, sr.created_at,
              c.full_name AS customer_name, c.phone AS customer_phone,
@@ -305,9 +313,10 @@ app.get('/api/requests/lookup', async (req, res) => {
       JOIN customers c ON sr.customer_id = c.id
       JOIN service_packages sp ON sr.package_id = sp.id
       LEFT JOIN users u ON sr.assigned_staff_id = u.id
-      WHERE c.phone = ? OR sr.request_code = ?
+      WHERE REPLACE(TRIM(c.phone), ' ', '') = ?
+         OR UPPER(TRIM(sr.request_code)) = ?
       ORDER BY sr.created_at DESC
-    `, [cleanKey, cleanKey.toUpperCase()]);
+    `, [cleanPhone, cleanCode]);
 
     for (const item of rows) {
       const [hist] = await pool.query(
@@ -393,13 +402,12 @@ app.delete('/api/requests/:id', verifyToken, requireRole('admin'), async (req, r
   }
 });
 
-// 6. VÙNG PHỦ SÓNG KIẾN AN (TÙY CHỌN NẾU CÓ BẢNG coverage_zones)
+// 6. VÙNG PHỦ SÓNG KIẾN AN
 app.get('/api/coverage-zones', async (req, res) => {
   try {
     const [rows] = await pool.query('SELECT * FROM coverage_zones ORDER BY id ASC');
     res.json(rows);
   } catch {
-    // Nếu chưa tạo bảng coverage_zones trên MySQL, trả 404 để frontend dùng danh sách minh họa mặc định
     res.status(404).json({ message: 'Chưa cấu hình bảng coverage_zones' });
   }
 });
